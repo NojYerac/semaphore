@@ -40,7 +40,7 @@ var _ = Describe("Engine", func() {
 			l := log.NewLogger(&log.Configuration{LogLevel: "debug", HumanFrendly: true}, log.WithOutput(GinkgoWriter))
 			ctx = log.WithLogger(context.Background(), l)
 			flag = &data.FeatureFlag{
-				Name: "test-flag",
+				Name: testFlagName,
 				ID:   flagID,
 			}
 		})
@@ -102,7 +102,7 @@ var _ = Describe("Engine", func() {
 					err = nil
 					flag.Strategies = []data.Strategy{
 						{
-							Type:    "user_targeting",
+							Type:    strategyUserTargeting,
 							Payload: []byte(`invalid json`),
 						},
 					}
@@ -128,7 +128,7 @@ var _ = Describe("Engine", func() {
 					err = nil
 					flag.Strategies = []data.Strategy{
 						{
-							Type:    "user_targeting",
+							Type:    strategyUserTargeting,
 							Payload: []byte(fmt.Sprintf(`{"user_ids": [%q]}`, userID)),
 						},
 					}
@@ -149,7 +149,7 @@ var _ = Describe("Engine", func() {
 					err = nil
 					flag.Strategies = []data.Strategy{
 						{
-							Type:    "group_targeting",
+							Type:    strategyGroupTargeting,
 							Payload: []byte(fmt.Sprintf(`{"group_ids": [%q]}`, groupIDs[0])),
 						},
 					}
@@ -170,7 +170,7 @@ var _ = Describe("Engine", func() {
 					err = nil
 					flag.Strategies = []data.Strategy{
 						{
-							Type:    "percentage_rollout",
+							Type:    strategyPercentageRollout,
 							Payload: []byte(`{"percentage": 100}`),
 						},
 					}
@@ -188,3 +188,12 @@ var _ = Describe("Engine", func() {
 		})
 	})
 })
+
+const (
+	strategyPercentageRollout = "percentage_rollout"
+	strategyUserTargeting     = "user_targeting"
+	strategyGroupTargeting    = "group_targeting"
+	testFlagName              = "test-flag"
+	payloadKeyUserIDs         = "user_ids"
+	payloadKeyGroupIDs        = "group_ids"
+)

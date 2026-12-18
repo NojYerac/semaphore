@@ -70,7 +70,7 @@ var _ = Describe("Db", func() {
 	Describe("DataSource", func() {
 		Context("GetFlags", func() {
 			It("returns empty list when no flags exist", func() {
-				columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
+				columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
 				sqlMock.ExpectQuery(featureFlagSelectSQLRegex).
 					WillReturnRows(sqlmock.NewRows(columns))
 				flags, err := dataSource.GetFlags(opCtx)
@@ -78,7 +78,7 @@ var _ = Describe("Db", func() {
 				Expect(flags).To(BeEmpty())
 			})
 			It("returns list of flags", func() {
-				columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
+				columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
 				sqlMock.ExpectQuery(featureFlagSelectSQLRegex).
 					WillReturnRows(sqlmock.NewRows(columns).
 						AddRow(mockUUID, "test-flag", "A test flag", true, mockTime, mockTime, []byte("[]")))
@@ -97,7 +97,7 @@ var _ = Describe("Db", func() {
 				Expect(err).To(MatchError(ContainSubstring("query error")))
 			})
 			It("returns error on scan failure", func() {
-				columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
+				columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
 				sqlMock.ExpectQuery(featureFlagSelectSQLRegex).
 					WillReturnRows(sqlmock.NewRows(columns).
 						AddRow(mockUUID, "test-flag", "A test flag", true, "2024-01-01 00:00:00", mockTime, []byte("[]")))
@@ -107,7 +107,7 @@ var _ = Describe("Db", func() {
 		})
 		Context("GetFlagByID", func() {
 			It("returns flag by ID", func() {
-				columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
+				columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
 				sqlMock.ExpectQuery(featureFlagSelectSQLRegex + `.* WHERE f\.id = \$1`).
 					WithArgs(mockUUID).
 					WillReturnRows(sqlmock.NewRows(columns).
@@ -138,15 +138,17 @@ var _ = Describe("Db", func() {
 		Context("UpdateFlag", func() {
 			When("flag has no strategies", func() {
 				It("updates an existing flag", func() {
-					columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
-					updateFlag := &data.FeatureFlag{ID: mockUUID, Name: "updated-flag", Description: "An updated flag", Enabled: true}
+					columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
+					updateFlag := &data.FeatureFlag{
+						ID: mockUUID, Name: updatedFlagName, Description: updatedFlagDescription, Enabled: true,
+					}
 					sqlMock.ExpectBegin()
 					sqlMock.ExpectQuery(featureFlagSelectSQLRegex + `.* WHERE f\.id = \$1`).
 						WithArgs(mockUUID).
 						WillReturnRows(sqlmock.NewRows(columns).
 							AddRow(mockUUID, "test-flag", "A test flag", true, mockTime, mockTime, []byte("[]")))
 					sqlMock.ExpectExec(`UPDATE feature_flags`).
-						WithArgs("updated-flag", "An updated flag", true, mockUUID).
+						WithArgs(updatedFlagName, updatedFlagDescription, true, mockUUID).
 						WillReturnResult(sqlmock.NewResult(1, 1))
 					sqlMock.ExpectExec(`DELETE FROM strategies`).
 						WithArgs(mockUUID).
@@ -161,14 +163,14 @@ var _ = Describe("Db", func() {
 			})
 			When("flag has strategies", func() {
 				It("updates an existing flag with strategies", func() {
-					columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
+					columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
 					sqlMock.ExpectBegin()
 					sqlMock.ExpectQuery(featureFlagSelectSQLRegex + `.* WHERE f\.id = \$1`).
 						WithArgs(mockUUID).
 						WillReturnRows(sqlmock.NewRows(columns).
 							AddRow(mockUUID, "test-flag", "A test flag", true, mockTime, mockTime, []byte("[]")))
 					sqlMock.ExpectExec(`UPDATE feature_flags`).
-						WithArgs("updated-flag", "An updated flag", true, mockUUID).
+						WithArgs(updatedFlagName, updatedFlagDescription, true, mockUUID).
 						WillReturnResult(sqlmock.NewResult(1, 1))
 					sqlMock.ExpectExec(`DELETE FROM strategies`).
 						WithArgs(mockUUID).
@@ -179,8 +181,8 @@ var _ = Describe("Db", func() {
 					sqlMock.ExpectCommit()
 					err := dataSource.UpdateFlag(opCtx, &data.FeatureFlag{
 						ID:          mockUUID,
-						Name:        "updated-flag",
-						Description: "An updated flag",
+						Name:        updatedFlagName,
+						Description: updatedFlagDescription,
 						Enabled:     true,
 						Strategies: data.Strategies{
 							data.Strategy{
@@ -195,7 +197,7 @@ var _ = Describe("Db", func() {
 		})
 		Context("DeleteFlag", func() {
 			It("deletes an existing flag", func() {
-				columns := []string{"id", "name", "description", "enabled", "created_at", "updated_at", "strategies"}
+				columns := []string{colID, colName, colDescription, colEnabled, colCreatedAt, colUpdatedAt, colStrategies}
 				sqlMock.ExpectBegin()
 				sqlMock.ExpectQuery(featureFlagSelectSQLRegex + `.* WHERE f\.id = \$1`).
 					WithArgs(mockUUID).
@@ -211,3 +213,15 @@ var _ = Describe("Db", func() {
 		})
 	})
 })
+
+const (
+	colID                  = "id"
+	colName                = "name"
+	colDescription         = "description"
+	colEnabled             = "enabled"
+	colCreatedAt           = "created_at"
+	colUpdatedAt           = "updated_at"
+	colStrategies          = "strategies"
+	updatedFlagName        = "updated-flag"
+	updatedFlagDescription = "An updated flag"
+)

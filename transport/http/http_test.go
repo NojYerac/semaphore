@@ -161,11 +161,11 @@ var _ = Describe("Http", func() {
 			mockData.On("GetFlags", mock.Anything).Return([]*data.FeatureFlag{
 				{
 					ID:      "flag1",
-					Name:    "Flag 1",
+					Name:    flag1Name,
 					Enabled: true,
 					Strategies: []data.Strategy{
 						{
-							Type:    "percentage_rollout",
+							Type:    strategyPercentageRollout,
 							Payload: []byte(`{"percentage": 50}`),
 						},
 					},
@@ -206,11 +206,11 @@ var _ = Describe("Http", func() {
 			body = http.NoBody
 			mockData.On("GetFlagByID", mock.Anything, flagID).Return(&data.FeatureFlag{
 				ID:      flagID,
-				Name:    "Flag 1",
+				Name:    flag1Name,
 				Enabled: true,
 				Strategies: []data.Strategy{
 					{
-						Type:    "percentage_rollout",
+						Type:    strategyPercentageRollout,
 						Payload: []byte(`{"percentage": 50}`),
 					},
 				},
@@ -270,3 +270,8 @@ var _ = Describe("Http", func() {
 		})
 	})
 })
+
+const (
+	flag1Name                 = "Flag 1"
+	strategyPercentageRollout = "percentage_rollout"
+)

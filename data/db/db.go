@@ -158,7 +158,7 @@ func getFlagByID(ctx context.Context, executor db.DataInterface, id string) (*da
 func (d *DataSource) CreateFlag(ctx context.Context, flag *data.FeatureFlag) (string, error) {
 	id := uuid.New().String()
 	query := sq.Insert("feature_flags").
-		Columns("id", "name", "description", "enabled").
+		Columns(colID, "name", "description", "enabled").
 		Values(id, flag.Name, flag.Description, flag.Enabled).
 		PlaceholderFormat(sq.Dollar)
 	querySQL, args, err := query.ToSql()
@@ -222,7 +222,7 @@ func (d *DataSource) UpdateFlag(ctx context.Context, flag *data.FeatureFlag) err
 		Set("name", flag.Name).
 		Set("description", flag.Description).
 		Set("enabled", flag.Enabled).
-		Where(sq.Eq{"id": flag.ID}).
+		Where(sq.Eq{colID: flag.ID}).
 		PlaceholderFormat(sq.Dollar)
 	querySQL, args, err := query.ToSql()
 	if err != nil {
@@ -276,7 +276,7 @@ func (d *DataSource) DeleteFlag(ctx context.Context, id string) error {
 		return err
 	}
 
-	query := sq.Delete("feature_flags").Where(sq.Eq{"id": id}).PlaceholderFormat(sq.Dollar)
+	query := sq.Delete("feature_flags").Where(sq.Eq{colID: id}).PlaceholderFormat(sq.Dollar)
 	querySQL, args, err := query.ToSql()
 	if err != nil {
 		return err
@@ -364,10 +364,14 @@ func flagToAuditMap(flag *data.FeatureFlag) map[string]any {
 	}
 
 	return map[string]any{
-		"id":          flag.ID,
+		colID:         flag.ID,
 		"name":        flag.Name,
 		"description": flag.Description,
 		"enabled":     flag.Enabled,
 		"strategies":  string(strategies),
 	}
 }
+
+const (
+	colID = "id"
+)

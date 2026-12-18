@@ -21,15 +21,15 @@ var _ = Describe("Data", func() {
 
 			de := NewDataEngine(source, engine)
 
-			expectedFlags := []*FeatureFlag{{ID: "abc", Name: "test-flag"}}
+			expectedFlags := []*FeatureFlag{{ID: "abc", Name: testFlagName}}
 			source.On("GetFlags", mock.Anything).Return(expectedFlags, nil).Once()
-			engine.On("EvaluateFlag", mock.Anything, "flag-id", "user-id", []string{"group-id"}).Return(true, nil).Once()
+			engine.On("EvaluateFlag", mock.Anything, "flag-id", "user-id", []string{groupID}).Return(true, nil).Once()
 
 			flags, err := de.GetFlags(ctx)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(flags).To(Equal(expectedFlags))
 
-			result, err := de.EvaluateFlag(ctx, "flag-id", "user-id", []string{"group-id"})
+			result, err := de.EvaluateFlag(ctx, "flag-id", "user-id", []string{groupID})
 			Expect(err).ToNot(HaveOccurred())
 			Expect(result).To(BeTrue())
 
@@ -63,7 +63,7 @@ var _ = Describe("Data", func() {
 			err := strategies.Scan([]byte(`[{"type":"user_targeting","payload":{"user_ids":["user1"]}}]`))
 			Expect(err).ToNot(HaveOccurred())
 			Expect(strategies).To(HaveLen(1))
-			Expect(strategies[0].Type).To(Equal("user_targeting"))
+			Expect(strategies[0].Type).To(Equal(strategyUserTargeting))
 			Expect(strategies[0].Payload).To(MatchJSON(`{"user_ids":["user1"]}`))
 		})
 	})
@@ -107,7 +107,7 @@ var _ = Describe("Data", func() {
 		})
 
 		It("returns error for unknown strategy type", func() {
-			s := &Strategy{Type: "unknown", Payload: json.RawMessage(`{}`)}
+			s := &Strategy{Type: strategyUnknown, Payload: json.RawMessage(`{}`)}
 			pb, err := s.ToProto()
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(ContainSubstring("unknown payload type"))
@@ -115,11 +115,11 @@ var _ = Describe("Data", func() {
 		})
 
 		It("converts user targeting strategy", func() {
-			s := &Strategy{Type: "user_targeting", Payload: json.RawMessage(`{"user_ids":["u1","u2"]}`)}
+			s := &Strategy{Type: strategyUserTargeting, Payload: json.RawMessage(`{"user_ids":["u1","u2"]}`)}
 			pb, err := s.ToProto()
 			Expect(err).ToNot(HaveOccurred())
-			Expect(pb.GetType()).To(Equal("user_targeting"))
-			Expect(pb.GetUserTargeting().GetUserIds()).To(Equal([]string{"u1", "u2"}))
+			Expect(pb.GetType()).To(Equal(strategyUserTargeting))
+			Expect(pb.GetUserTargeting().GetUserIds()).To(Equal([]string{userID1, userID2}))
 		})
 	})
 
@@ -127,30 +127,30 @@ var _ = Describe("Data", func() {
 		It("converts flag and skips empty strategy types", func() {
 			f := &FeatureFlag{
 				ID:          "id-1",
-				Name:        "my-flag",
-				Description: "desc",
+				Name:        flagName,
+				Description: flagDescription,
 				Enabled:     true,
 				Strategies: Strategies{
 					{Type: "", Payload: json.RawMessage(`{"ignored":true}`)},
-					{Type: "percentage_rollout", Payload: json.RawMessage(`{"percentage":42}`)},
+					{Type: strategyPercentageRollout, Payload: json.RawMessage(`{"percentage":42}`)},
 				},
 			}
 
 			pb, err := f.ToProto()
 			Expect(err).ToNot(HaveOccurred())
 			Expect(pb.GetId()).To(Equal("id-1"))
-			Expect(pb.GetName()).To(Equal("my-flag"))
-			Expect(pb.GetDescription()).To(Equal("desc"))
+			Expect(pb.GetName()).To(Equal(flagName))
+			Expect(pb.GetDescription()).To(Equal(flagDescription))
 			Expect(pb.GetEnabled()).To(BeTrue())
 			Expect(pb.GetStrategies()).To(HaveLen(1))
-			Expect(pb.GetStrategies()[0].GetType()).To(Equal("percentage_rollout"))
+			Expect(pb.GetStrategies()[0].GetType()).To(Equal(strategyPercentageRollout))
 			Expect(pb.GetStrategies()[0].GetPercentageRollout().GetPercentage()).To(Equal(int32(42)))
 		})
 
 		It("returns error when strategy conversion fails", func() {
 			f := &FeatureFlag{
-				Name:       "my-flag",
-				Strategies: Strategies{{Type: "unknown", Payload: json.RawMessage(`{}`)}},
+				Name:       flagName,
+				Strategies: Strategies{{Type: strategyUnknown, Payload: json.RawMessage(`{}`)}},
 			}
 
 			pb, err := f.ToProto()
@@ -169,9 +169,9 @@ var _ = Describe("Data", func() {
 
 		It("returns error for unknown strategy payload", func() {
 			pb := &flagpb.Flag{
-				Name: "test-flag",
+				Name: testFlagName,
 				Strategies: []*flagpb.Strategy{
-					{Type: "user_targeting"},
+					{Type: strategyUserTargeting},
 				},
 			}
 
@@ -183,18 +183,20 @@ var _ = Describe("Data", func() {
 
 		It("converts protobuf flag with all strategy payloads", func() {
 			pb := &flagpb.Flag{
-				Id:          "123e4567-e89b-42d3-a456-426614174000",
-				Name:        "test-flag",
-				Description: "desc",
+				Id:          testUUID,
+				Name:        testFlagName,
+				Description: flagDescription,
 				Enabled:     true,
 				Strategies: []*flagpb.Strategy{
 					{
-						Type:    "percentage_rollout",
+						Type:    strategyPercentageRollout,
 						Payload: &flagpb.Strategy_PercentageRollout{PercentageRollout: &flagpb.PercentageRollout{Percentage: 25}},
 					},
 					{
-						Type:    "user_targeting",
-						Payload: &flagpb.Strategy_UserTargeting{UserTargeting: &flagpb.UserTargeting{UserIds: []string{"u1", "u2"}}},
+						Type: strategyUserTargeting,
+						Payload: &flagpb.Strategy_UserTargeting{
+							UserTargeting: &flagpb.UserTargeting{UserIds: []string{userID1, userID2}},
+						},
 					},
 					{
 						Type:    "group_targeting",
@@ -216,7 +218,7 @@ var _ = Describe("Data", func() {
 		})
 
 		It("returns validation error for invalid protobuf flag", func() {
-			pb := &flagpb.Flag{Id: "123e4567-e89b-42d3-a456-426614174000"}
+			pb := &flagpb.Flag{Id: testUUID}
 
 			f, err := FeatureFlagFromProto(pb)
 			Expect(err).To(HaveOccurred())
@@ -225,3 +227,16 @@ var _ = Describe("Data", func() {
 		})
 	})
 })
+
+const (
+	testFlagName              = "test-flag"
+	groupID                   = "group-id"
+	strategyUnknown           = "unknown"
+	strategyUserTargeting     = "user_targeting"
+	userID1                   = "u1"
+	userID2                   = "u2"
+	flagName                  = "my-flag"
+	flagDescription           = "desc"
+	strategyPercentageRollout = "percentage_rollout"
+	testUUID                  = "123e4567-e89b-42d3-a456-426614174000"
+)

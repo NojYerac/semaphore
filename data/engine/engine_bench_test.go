@@ -22,22 +22,22 @@ func BenchmarkEvaluateFlag_SingleFlag(b *testing.B) {
 		{
 			name: "PercentageRollout",
 			strategy: data.Strategy{
-				Type:    "percentage_rollout",
+				Type:    strategyPercentageRollout,
 				Payload: json.RawMessage(`{"percentage": 50}`),
 			},
 		},
 		{
 			name: "UserTargeting",
 			strategy: data.Strategy{
-				Type:    "user_targeting",
-				Payload: mustMarshal(map[string]interface{}{"user_ids": []string{uuid.New().String()}}),
+				Type:    strategyUserTargeting,
+				Payload: mustMarshal(map[string]interface{}{payloadKeyUserIDs: []string{uuid.New().String()}}),
 			},
 		},
 		{
 			name: "GroupTargeting",
 			strategy: data.Strategy{
-				Type:    "group_targeting",
-				Payload: mustMarshal(map[string]interface{}{"group_ids": []string{uuid.New().String()}}),
+				Type:    strategyGroupTargeting,
+				Payload: mustMarshal(map[string]interface{}{payloadKeyGroupIDs: []string{uuid.New().String()}}),
 			},
 		},
 	}
@@ -54,7 +54,7 @@ func BenchmarkEvaluateFlag_SingleFlag(b *testing.B) {
 
 			flag := &data.FeatureFlag{
 				ID:         flagID,
-				Name:       "test-flag",
+				Name:       testFlagName,
 				Enabled:    true,
 				Strategies: []data.Strategy{tc.strategy},
 			}
@@ -81,7 +81,7 @@ func BenchmarkEvaluateFlag_NoStrategies(b *testing.B) {
 
 	flag := &data.FeatureFlag{
 		ID:         flagID,
-		Name:       "test-flag",
+		Name:       testFlagName,
 		Enabled:    true,
 		Strategies: []data.Strategy{},
 	}
@@ -111,14 +111,14 @@ func BenchmarkEvaluateFlag_MultipleStrategies(b *testing.B) {
 			strats := make([]data.Strategy, count)
 			for i := 0; i < count; i++ {
 				strats[i] = data.Strategy{
-					Type:    "percentage_rollout",
+					Type:    strategyPercentageRollout,
 					Payload: json.RawMessage(`{"percentage": 10}`), // Low percentage so we test all strategies
 				}
 			}
 
 			flag := &data.FeatureFlag{
 				ID:         flagID,
-				Name:       "test-flag",
+				Name:       testFlagName,
 				Enabled:    true,
 				Strategies: strats,
 			}
@@ -146,11 +146,11 @@ func BenchmarkEvaluateFlag_Concurrent(b *testing.B) {
 			flagID := uuid.New().String()
 			flag := &data.FeatureFlag{
 				ID:      flagID,
-				Name:    "test-flag",
+				Name:    testFlagName,
 				Enabled: true,
 				Strategies: []data.Strategy{
 					{
-						Type:    "percentage_rollout",
+						Type:    strategyPercentageRollout,
 						Payload: json.RawMessage(`{"percentage": 50}`),
 					},
 				},
@@ -192,7 +192,7 @@ func BenchmarkEvaluateFlag_VaryingFlagCounts(b *testing.B) {
 					Enabled: true,
 					Strategies: []data.Strategy{
 						{
-							Type:    "percentage_rollout",
+							Type:    strategyPercentageRollout,
 							Payload: json.RawMessage(`{"percentage": 50}`),
 						},
 					},
@@ -229,7 +229,7 @@ func BenchmarkEvaluateFlag_ConcurrentVaryingFlags(b *testing.B) {
 			Enabled: true,
 			Strategies: []data.Strategy{
 				{
-					Type:    "percentage_rollout",
+					Type:    strategyPercentageRollout,
 					Payload: json.RawMessage(`{"percentage": 50}`),
 				},
 			},
@@ -267,9 +267,9 @@ func BenchmarkEvaluateFlag_RealWorldScenario(b *testing.B) {
 		typ     string
 		payload json.RawMessage
 	}{
-		{"percentage_rollout", json.RawMessage(`{"percentage": 50}`)},
-		{"user_targeting", mustMarshal(map[string]interface{}{"user_ids": []string{uuid.New().String()}})},
-		{"group_targeting", mustMarshal(map[string]interface{}{"group_ids": []string{uuid.New().String()}})},
+		{strategyPercentageRollout, json.RawMessage(`{"percentage": 50}`)},
+		{strategyUserTargeting, mustMarshal(map[string]interface{}{payloadKeyUserIDs: []string{uuid.New().String()}})},
+		{strategyGroupTargeting, mustMarshal(map[string]interface{}{payloadKeyGroupIDs: []string{uuid.New().String()}})},
 	}
 
 	for i := 0; i < flagCount; i++ {
