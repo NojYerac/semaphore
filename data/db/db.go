@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 	"github.com/nojyerac/go-lib/audit"
 	"github.com/nojyerac/go-lib/auth"
 	"github.com/nojyerac/go-lib/db"
+	"github.com/nojyerac/go-lib/log"
 	"github.com/nojyerac/semaphore/data"
 )
 
@@ -155,8 +157,8 @@ func getFlagByID(ctx context.Context, executor db.DataInterface, id string) (*da
 	return flag, nil
 }
 
-func (d *DataSource) CreateFlag(ctx context.Context, flag *data.FeatureFlag) (string, error) {
-	id := uuid.New().String()
+func (d *DataSource) CreateFlag(ctx context.Context, flag *data.FeatureFlag) (id string, err error) {
+	id = uuid.New().String()
 	query := sq.Insert("feature_flags").
 		Columns(colID, "name", "description", "enabled").
 		Values(id, flag.Name, flag.Description, flag.Enabled).
@@ -170,7 +172,12 @@ func (d *DataSource) CreateFlag(ctx context.Context, flag *data.FeatureFlag) (st
 		return "", err
 	}
 	defer func() {
-		if err != nil || recover() != nil {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("create flag panicked: %v", r)
+			log.FromContext(ctx).Errorf("create flag panicked: %v", r)
+		}
+		if err != nil {
+			id = ""
 			_ = tx.Rollback(ctx)
 		}
 	}()
@@ -204,13 +211,17 @@ func (d *DataSource) CreateFlag(ctx context.Context, flag *data.FeatureFlag) (st
 	return id, err
 }
 
-func (d *DataSource) UpdateFlag(ctx context.Context, flag *data.FeatureFlag) error {
+func (d *DataSource) UpdateFlag(ctx context.Context, flag *data.FeatureFlag) (err error) {
 	tx, err := d.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		if err != nil || recover() != nil {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("update flag panicked: %v", r)
+			log.FromContext(ctx).Errorf("update flag panicked: %v", r)
+		}
+		if err != nil {
 			_ = tx.Rollback(ctx)
 		}
 	}()
@@ -260,13 +271,17 @@ func (d *DataSource) UpdateFlag(ctx context.Context, flag *data.FeatureFlag) err
 	return err
 }
 
-func (d *DataSource) DeleteFlag(ctx context.Context, id string) error {
+func (d *DataSource) DeleteFlag(ctx context.Context, id string) (err error) {
 	tx, err := d.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		if err != nil || recover() != nil {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("delete flag panicked: %v", r)
+			log.FromContext(ctx).Errorf("delete flag panicked: %v", r)
+		}
+		if err != nil {
 			_ = tx.Rollback(ctx)
 		}
 	}()
