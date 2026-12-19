@@ -178,7 +178,7 @@ func (d *DataSource) CreateFlag(ctx context.Context, flag *data.FeatureFlag) (id
 		}
 		if err != nil {
 			id = ""
-			_ = tx.Rollback(ctx)
+			rollbackOnError(ctx, tx)
 		}
 	}()
 	_, err = tx.Exec(ctx, querySQL, args...)
@@ -222,7 +222,7 @@ func (d *DataSource) UpdateFlag(ctx context.Context, flag *data.FeatureFlag) (er
 			log.FromContext(ctx).Errorf("update flag panicked: %v", r)
 		}
 		if err != nil {
-			_ = tx.Rollback(ctx)
+			rollbackOnError(ctx, tx)
 		}
 	}()
 	before, err := getFlagByID(ctx, tx, flag.ID)
@@ -282,7 +282,7 @@ func (d *DataSource) DeleteFlag(ctx context.Context, id string) (err error) {
 			log.FromContext(ctx).Errorf("delete flag panicked: %v", r)
 		}
 		if err != nil {
-			_ = tx.Rollback(ctx)
+			rollbackOnError(ctx, tx)
 		}
 	}()
 
@@ -390,3 +390,13 @@ func flagToAuditMap(flag *data.FeatureFlag) map[string]any {
 const (
 	colID = "id"
 )
+
+// rollbackOnError rolls back tx after a failed operation. A rollback that finds
+// the transaction already closed (for example, after a failed Commit) returns
+// sql.ErrTxDone, which is expected and not logged. Any other rollback failure is
+// logged, since the transaction may be left in an unknown state.
+func rollbackOnError(ctx context.Context, tx db.Tx) {
+	if err := tx.Rollback(ctx); err != nil && !errors.Is(err, sql.ErrTxDone) {
+		log.FromContext(ctx).Errorf("rollback failed: %v", err)
+	}
+}
