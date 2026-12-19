@@ -50,7 +50,7 @@ func grpcAuthHeaderForRoles(roles ...string) string {
 func grpcCreateFlagRequest() *flag.CreateFlagRequest {
 	return &flag.CreateFlagRequest{
 		Flag: &flag.Flag{
-			Name:    "new-flag",
+			Name:    newFlagName,
 			Enabled: true,
 			Strategies: []*flag.Strategy{
 				{

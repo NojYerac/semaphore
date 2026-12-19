@@ -138,7 +138,7 @@ var _ = Describe("RPC Service", func() {
 		Context("when flags are returned", func() {
 			BeforeEach(func() {
 				mockEngine.On("GetFlags", mock.Anything).Return([]*data.FeatureFlag{
-					{ID: firstID, Name: "flag-1", Enabled: true},
+					{ID: firstID, Name: flagName1, Enabled: true},
 					{ID: secondID, Name: "flag-2", Enabled: false},
 				}, nil)
 			})
@@ -168,7 +168,7 @@ var _ = Describe("RPC Service", func() {
 			BeforeEach(func() {
 				srv.sendErr = fmt.Errorf("stream send failed")
 				mockEngine.On("GetFlags", mock.Anything).Return([]*data.FeatureFlag{
-					{ID: firstID, Name: "flag-1", Enabled: true},
+					{ID: firstID, Name: flagName1, Enabled: true},
 				}, nil)
 			})
 
@@ -192,7 +192,7 @@ var _ = Describe("RPC Service", func() {
 			newID = uuid.New().String()
 			req = &flag.CreateFlagRequest{
 				Flag: &flag.Flag{
-					Name:    "new-flag",
+					Name:    newFlagName,
 					Enabled: true,
 					Strategies: []*flag.Strategy{
 						{
@@ -209,7 +209,7 @@ var _ = Describe("RPC Service", func() {
 		It("creates the flag", func() {
 			// We expect CreateFlag to be called with a converted struct
 			mockEngine.On("CreateFlag", mock.Anything, mock.MatchedBy(func(f *data.FeatureFlag) bool {
-				return f.Name == "new-flag" &&
+				return f.Name == newFlagName &&
 					f.Enabled == true &&
 					len(f.Strategies) == 1 &&
 					f.Strategies[0].Type == percentageRolloutStrategyType
@@ -236,12 +236,12 @@ var _ = Describe("RPC Service", func() {
 			req = &flag.EvaluateRequest{
 				FlagId:   flagID,
 				UserId:   userID,
-				GroupIds: []string{"group1"},
+				GroupIds: []string{groupID1},
 			}
 		})
 
 		It("evaluates the flag", func() {
-			mockEngine.On("EvaluateFlag", mock.Anything, flagID, userID, []string{"group1"}).Return(true, nil)
+			mockEngine.On("EvaluateFlag", mock.Anything, flagID, userID, []string{groupID1}).Return(true, nil)
 
 			resp, err = service.Evaluate(ctx, req)
 			Expect(err).NotTo(HaveOccurred())
@@ -262,7 +262,7 @@ var _ = Describe("RPC Service", func() {
 			req = &flag.UpdateFlagRequest{
 				Flag: &flag.Flag{
 					Id:      flagID,
-					Name:    "updated-flag",
+					Name:    updatedFlagName,
 					Enabled: true,
 					Strategies: []*flag.Strategy{
 						{
@@ -279,7 +279,7 @@ var _ = Describe("RPC Service", func() {
 		It("updates the flag", func() {
 			mockEngine.On("UpdateFlag", mock.Anything, mock.MatchedBy(func(f *data.FeatureFlag) bool {
 				return f.ID == flagID &&
-					f.Name == "updated-flag" &&
+					f.Name == updatedFlagName &&
 					f.Enabled &&
 					len(f.Strategies) == 1 &&
 					f.Strategies[0].Type == percentageRolloutStrategyType
@@ -296,7 +296,7 @@ var _ = Describe("RPC Service", func() {
 				req = &flag.UpdateFlagRequest{
 					Flag: &flag.Flag{
 						Id:   flagID,
-						Name: "updated-flag",
+						Name: updatedFlagName,
 						Strategies: []*flag.Strategy{{
 							Type: percentageRolloutStrategyType,
 						}},
@@ -364,3 +364,10 @@ var _ = Describe("RPC Service", func() {
 		})
 	})
 })
+
+const (
+	newFlagName     = "new-flag"
+	flagName1       = "flag-1"
+	groupID1        = "group1"
+	updatedFlagName = "updated-flag"
+)
