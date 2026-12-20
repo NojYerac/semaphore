@@ -117,7 +117,7 @@ func main() {
 	go func() {
 		defer wg.Done()
 		if err := traceExp.Start(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			logger.WithError(err).Error("tracing exporter failed")
+			logger.WithError(err).Panic("tracing exporter failed")
 		}
 	}()
 
