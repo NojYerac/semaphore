@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/signal"
 	"sync"
-	"time"
 
 	"github.com/nojyerac/go-lib/audit"
 	"github.com/nojyerac/go-lib/auth"
@@ -111,9 +111,13 @@ func main() {
 	// Start everything and wait for shutdown signal
 	wg := new(sync.WaitGroup)
 
-	if err := traceExp.Start(ctx); err != nil {
-		logger.WithError(err).Panic("tracing exporter failed")
-	}
+	// Start blocks until ctx is canceled, then flushes spans and closes the
+	// exporter. It returns ctx.Err() on a clean cancel, or an error when the
+	// exporter cannot start (for example, an unopenable trace file).
+	traceErr := make(chan error, 1)
+	go func() {
+		traceErr <- traceExp.Start(ctx)
+	}()
 
 	wg.Add(1)
 	go func() {
@@ -132,14 +136,22 @@ func main() {
 	}()
 
 	logger.Info("starting")
-	<-sigChan
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer shutdownCancel()
-	if err := traceExp.Shutdown(shutdownCtx); err != nil {
-		logger.WithError(err).Error("failed to shutdown trace exporter")
+	select {
+	case <-sigChan:
+	case err := <-traceErr:
+		// Start returns only on cancel or failure, so any return before a signal
+		// means the tracing exporter could not run: fail the process.
+		logger.WithError(err).Panic("tracing exporter failed")
 	}
 	cancel()
 	logger.Info("stopping")
 	wg.Wait()
+	// Cancel stops the tracer lifecycle; Start flushes spans (bounded by go-lib's
+	// flush timeout) and closes the exporter before it returns. Wait for that so
+	// the final spans are exported before exit. A context.Canceled return is the
+	// expected clean stop.
+	if err := <-traceErr; err != nil && !errors.Is(err, context.Canceled) {
+		logger.WithError(err).Error("tracing exporter did not stop cleanly")
+	}
 	logger.Info("stopped")
 }
