@@ -9,7 +9,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/lib/pq v1.12.3
-	github.com/nojyerac/go-lib v0.0.0-20261220050331-9b673262fc0c
+	github.com/nojyerac/go-lib v0.0.0-20261223165638-1faff9bdb3f3
 	github.com/onsi/ginkgo/v2 v2.39.0
 	github.com/onsi/gomega v1.47.0
 	github.com/sirupsen/logrus v1.10.2
@@ -36,7 +36,6 @@ require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/pprof v0.0.0-20261211224611-a146631e369a // indirect
-	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0 // indirect
 	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.4 // indirect
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.35.0 // indirect
