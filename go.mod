@@ -9,7 +9,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/lib/pq v1.12.3
-	github.com/nojyerac/go-lib v0.0.0-20261223165638-1faff9bdb3f3
+	github.com/nojyerac/go-lib v0.0.0-20261223204510-d5c012823f03
 	github.com/onsi/ginkgo/v2 v2.39.0
 	github.com/onsi/gomega v1.47.0
 	github.com/sirupsen/logrus v1.10.2
