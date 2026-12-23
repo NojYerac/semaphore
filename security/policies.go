@@ -15,6 +15,8 @@ func HTTPPolicyMap() authz.PolicyMap {
 
 	policies.Set(authz.HTTPOperation("GET", "/api/flags"), readRequirement)
 	policies.Set(authz.HTTPOperation("GET", "/api/flags/{id}"), readRequirement)
+	policies.Set(authz.HTTPOperation("HEAD", "/api/flags"), readRequirement)
+	policies.Set(authz.HTTPOperation("HEAD", "/api/flags/{id}"), readRequirement)
 	policies.Set(authz.HTTPOperation("POST", "/api/flags/{id}/evaluate"), readRequirement)
 
 	policies.Set(authz.HTTPOperation("POST", "/api/flags"), adminRequirement)
