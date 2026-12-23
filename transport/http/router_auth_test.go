@@ -21,8 +21,9 @@ import (
 
 const (
 	evaluateSuffix = "/evaluate"
-	routedFlagID   = "routed-flag"
-	validFlagBody  = `{"name":routedFlagID,"enabled":true,` +
+	// UpdateFlag validates the path id as a UUIDv4.
+	routedFlagID  = "3d2f1c0a-9b8e-4f6d-8a5c-1e2d3c4b5a69"
+	validFlagBody = `{"name":"routed-flag","enabled":true,` +
 		`"strategies":[{"type":"percentage_rollout","payload":{"percentage":50}}]}`
 	validEvaluateBody = `{"userID":"0b7e4a52-3f7a-4a57-9a55-2f7d0f3c1a11",` +
 		`"groupIDs":["7c9e6679-7425-40de-944b-e07fc1f90ae7"]}`
@@ -38,6 +39,11 @@ type recordingServer struct {
 func (s *recordingServer) HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request)) {
 	s.patterns = append(s.patterns, pattern)
 	s.Server.HandleFunc(pattern, handler)
+}
+
+func (s *recordingServer) Handle(pattern string, handler http.Handler) {
+	s.patterns = append(s.patterns, pattern)
+	s.Server.Handle(pattern, handler)
 }
 
 type passingChecker struct{ health.Checker }
@@ -116,6 +122,20 @@ var _ = Describe("Router authentication", func() {
 			}
 		}
 		Expect(mockData.Calls).To(BeEmpty())
+	})
+
+	// The refusal specs rely on these bodies and this id getting past the handlers'
+	// checks, so that a request let through shows up as a data engine call.
+	It("passes the request bodies on to the data engine for an admin", func() {
+		mockData.On("CreateFlag", mock.Anything, mock.Anything).Return(routedFlagID, nil).Once()
+		mockData.On("UpdateFlag", mock.Anything, mock.Anything).Return(nil).Once()
+		mockData.On("EvaluateFlag", mock.Anything, routedFlagID, mock.Anything, mock.Anything).Return(true, nil).Once()
+		admin := authHeaderForRoles(security.RoleAdmin)
+		item := "/api/flags/" + routedFlagID
+		Expect(send(http.MethodPost, "/api/flags", admin)).To(Equal(http.StatusCreated))
+		Expect(send(http.MethodPut, item, admin)).To(Equal(http.StatusOK))
+		Expect(send(http.MethodPost, item+evaluateSuffix, admin)).To(Equal(http.StatusOK))
+		mockData.AssertExpectations(GinkgoT())
 	})
 
 	DescribeTable("requires a token for HEAD on a read route",
