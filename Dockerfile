@@ -34,6 +34,8 @@ RUN mkdir /empty-config
 FROM scratch
 
 COPY --from=builder /etc/passwd /etc/passwd
+# Root certificates for outbound HTTPS (JWKS, audit sink, OTLP).
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # Copy the binary
 COPY --from=builder /build/build/semaphore /semaphore
 # Empty by default; config.* files mounted here are loaded. Env vars take precedence.

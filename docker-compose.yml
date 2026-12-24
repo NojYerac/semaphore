@@ -44,8 +44,11 @@ services:
       
       # HTTP server configuration
       SEMAPHORE_PORT: ${SEMAPHORE_HTTP_PORT:-8080}
-      # Plain HTTP for the local stack. To use TLS, set this to false and provide
-      # SEMAPHORE_TLS_PUBLIC_CERT and SEMAPHORE_TLS_PRIVATE_KEY.
+      # Plain HTTP for the local stack. To use TLS, setting this to false is not
+      # enough: also add SEMAPHORE_TLS_PUBLIC_CERT and SEMAPHORE_TLS_PRIVATE_KEY
+      # to this list (this file does not forward them) and mount the PEM files
+      # they name. Both are paths inside the container, and the files must be
+      # readable by uid 1000.
       SEMAPHORE_NO_TLS: ${SEMAPHORE_NO_TLS:-true}
       
       # Tracing configuration (optional)
