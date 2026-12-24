@@ -27,12 +27,18 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
 RUN adduser -u 1000 -D semaphore && \
     chown semaphore:semaphore ./build/semaphore
 
+# The config loader needs its directory to exist, even with no files in it.
+RUN mkdir /empty-config
+
 # Final stage
 FROM scratch
 
 COPY --from=builder /etc/passwd /etc/passwd
 # Copy the binary
 COPY --from=builder /build/build/semaphore /semaphore
+# Empty by default; config.* files mounted here are loaded. Env vars take precedence.
+COPY --from=builder /empty-config /config
+ENV SEMAPHORE_CONFIG_DIR=/config
 USER semaphore
 
 # Run the binary
