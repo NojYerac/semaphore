@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"sync"
+	"syscall"
 
 	"github.com/nojyerac/go-lib/audit"
 	"github.com/nojyerac/go-lib/auth"
@@ -28,6 +29,12 @@ import (
 	"github.com/nojyerac/semaphore/transport/rpc"
 )
 
+// notifyShutdown relays the signals that stop the service to c: SIGINT from a
+// terminal, and SIGTERM from docker stop and other process supervisors.
+func notifyShutdown(c chan<- os.Signal) {
+	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+}
+
 //nolint:funlen // main orchestrates process bootstrap and shutdown wiring in one place.
 func main() {
 	// Initialize configuration
@@ -39,7 +46,7 @@ func main() {
 
 	// Setup shutdown signal handling
 	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, os.Interrupt)
+	notifyShutdown(sigChan)
 	ctx, cancel := context.WithCancel(context.Background())
 
 	// Initialize telemetry
