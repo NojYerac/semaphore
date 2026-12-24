@@ -19,6 +19,7 @@ import (
 	"github.com/nojyerac/go-lib/transport/grpc"
 	libhttp "github.com/nojyerac/go-lib/transport/http"
 	"github.com/nojyerac/go-lib/version"
+	"github.com/sirupsen/logrus"
 
 	"github.com/nojyerac/semaphore/config"
 	"github.com/nojyerac/semaphore/data"
@@ -28,6 +29,53 @@ import (
 	"github.com/nojyerac/semaphore/transport/http"
 	"github.com/nojyerac/semaphore/transport/rpc"
 )
+
+type starter interface {
+	Start(context.Context) error
+}
+
+// startServices runs the trace exporter, health checker and transport, each in
+// its own goroutine. Canceling ctx stops the health checker and transport. The
+// returned function waits for them, then stops the trace exporter and waits for
+// its final flush. The exporter must not share ctx: go-lib shuts the tracer
+// provider down as soon as the exporter's context is done, which would drop the
+// spans of requests that finish while the transport drains.
+func startServices(
+	ctx context.Context, logger logrus.FieldLogger, traceExp, checker, trans starter,
+) (wait func()) {
+	traceCtx, stopTracing := context.WithCancel(context.WithoutCancel(ctx))
+	traceWG := new(sync.WaitGroup)
+	traceWG.Add(1)
+	go func() {
+		defer traceWG.Done()
+		if err := traceExp.Start(traceCtx); err != nil && !errors.Is(err, context.Canceled) {
+			logger.WithError(err).Panic("tracing exporter failed")
+		}
+	}()
+
+	wg := new(sync.WaitGroup)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := checker.Start(ctx); err != nil && err != context.Canceled {
+			logger.WithError(err).Panic("health checker failed")
+		}
+	}()
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := trans.Start(ctx); err != nil {
+			logger.WithError(err).Panic("transport failed")
+		}
+	}()
+
+	return func() {
+		wg.Wait()
+		stopTracing()
+		traceWG.Wait()
+	}
+}
 
 // notifyShutdown relays the signals that stop the service to c: SIGINT from a
 // terminal, and SIGTERM from docker stop and other process supervisors.
@@ -116,38 +164,12 @@ func main() {
 	}
 
 	// Start everything and wait for shutdown signal
-	wg := new(sync.WaitGroup)
-
-	// Start blocks until ctx is canceled, then flushes spans and closes the
-	// exporter, so wg.Wait below also waits for the final export.
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		if err := traceExp.Start(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			logger.WithError(err).Panic("tracing exporter failed")
-		}
-	}()
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		if err := checker.Start(ctx); err != nil && err != context.Canceled {
-			logger.WithError(err).Panic("health checker failed")
-		}
-	}()
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		if err := trans.Start(ctx); err != nil {
-			logger.WithError(err).Panic("transport failed")
-		}
-	}()
+	wait := startServices(ctx, logger, traceExp, checker, trans)
 
 	logger.Info("starting")
 	<-sigChan
 	cancel()
 	logger.Info("stopping")
-	wg.Wait()
+	wait()
 	logger.Info("stopped")
 }
