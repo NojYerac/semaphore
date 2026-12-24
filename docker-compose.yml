@@ -55,6 +55,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # A graceful stop takes up to 16s with the default timeouts (15s
+    # shutdown_timeout plus 1s force_stop_timeout). Docker's default grace
+    # period is 10s. Raise this if you raise either timeout.
+    stop_grace_period: 30s
     networks:
       - semaphore-network
     restart: unless-stopped
