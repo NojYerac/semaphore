@@ -44,6 +44,9 @@ services:
       
       # HTTP server configuration
       SEMAPHORE_PORT: ${SEMAPHORE_HTTP_PORT:-8080}
+      # Plain HTTP for the local stack. To use TLS, set this to false and provide
+      # SEMAPHORE_TLS_PUBLIC_CERT and SEMAPHORE_TLS_PRIVATE_KEY.
+      SEMAPHORE_NO_TLS: ${SEMAPHORE_NO_TLS:-true}
       
       # Tracing configuration (optional)
       SEMAPHORE_EXPORTER_TYPE: ${SEMAPHORE_EXPORTER_TYPE:-noop}

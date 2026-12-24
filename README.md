@@ -419,6 +419,16 @@ Major configuration areas:
 
 See [config/config.go](./config/config.go) for registration order and loaded config groups.
 
+The Docker image can be configured by environment variables alone. It requires:
+
+- `SEMAPHORE_DATABASE_CONNECTION_STRING`
+- `SEMAPHORE_AUTH_ISSUER` and `SEMAPHORE_AUTH_AUDIENCE`
+- `SEMAPHORE_AUTH_HMAC_SECRET`, or `SEMAPHORE_AUTH_JWKS_URL`
+- `SEMAPHORE_EXPORTER_TYPE` (`noop` to disable tracing export)
+- `SEMAPHORE_NO_TLS=true`, or `SEMAPHORE_TLS_PUBLIC_CERT` and `SEMAPHORE_TLS_PRIVATE_KEY`
+
+It listens on port 80 unless `SEMAPHORE_PORT` is set. `config.*` files mounted in `/config` are also loaded; environment variables take precedence.
+
 ## Testing
 
 The repository includes unit tests for:
